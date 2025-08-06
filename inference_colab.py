@@ -9,7 +9,7 @@ Usage in Colab:
 2. Run inference:
    from inference_colab import PaperAcceptancePredictor
    
-   predictor = PaperAcceptancePredictor('model_name')
+   predictor = PaperAcceptancePredictor("your-huggingface-username/your-model-name")
    result = predictor.predict("Your paper abstract and introduction text here...")
 """
 
@@ -29,8 +29,7 @@ class PaperAcceptancePredictor:
         self, 
         model_name: str,
         device: Optional[str] = None,
-        max_length: int = 10000,
-        use_auth_token: Optional[str] = None
+        max_length: int = 10000
     ):
         """
         Initialize the predictor.
@@ -39,7 +38,6 @@ class PaperAcceptancePredictor:
             model_name: Hugging Face model name (e.g., "username/model-name")
             device: Device to use ('cuda', 'cpu', or None for auto-detect)
             max_length: Maximum sequence length for input
-            use_auth_token: Hugging Face auth token for private models
         """
         self.model_name = model_name
         self.max_length = max_length
@@ -53,10 +51,7 @@ class PaperAcceptancePredictor:
         print(f"Loading model '{model_name}' on {self.device}...")
         
         # Load tokenizer
-        self.tokenizer = AutoTokenizer.from_pretrained(
-            model_name,
-            use_auth_token=use_auth_token
-        )
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         
         # Set padding token if not set
         if self.tokenizer.pad_token is None:
@@ -67,7 +62,6 @@ class PaperAcceptancePredictor:
         self.model = AutoModelForCausalLM.from_pretrained(
             model_name,
             torch_dtype=dtype,
-            use_auth_token=use_auth_token,
             device_map="auto" if torch.cuda.is_available() else None
         )
         
@@ -321,19 +315,18 @@ class PaperAcceptancePredictor:
 
 
 # Convenience functions for quick usage
-def quick_predict(model_name: str, text: str, auth_token: Optional[str] = None) -> Dict:
+def quick_predict(model_name: str, text: str) -> Dict:
     """
     Quick prediction function for single paper.
     
     Args:
         model_name: Hugging Face model name
         text: Paper text
-        auth_token: Hugging Face auth token (optional)
         
     Returns:
         Prediction result dictionary
     """
-    predictor = PaperAcceptancePredictor(model_name, use_auth_token=auth_token)
+    predictor = PaperAcceptancePredictor(model_name)
     return predictor.predict(text, return_probabilities=True)
 
 
@@ -388,12 +381,11 @@ if __name__ == "__main__":
     parser.add_argument("--file", type=str, help="JSON file with papers for batch prediction")
     parser.add_argument("--output", type=str, help="Output file for predictions")
     parser.add_argument("--demo", action="store_true", help="Run interactive demo")
-    parser.add_argument("--auth_token", type=str, help="Hugging Face auth token")
     
     args = parser.parse_args()
     
     # Initialize predictor
-    predictor = PaperAcceptancePredictor(args.model, use_auth_token=args.auth_token)
+    predictor = PaperAcceptancePredictor(args.model)
     
     # Run appropriate mode
     if args.demo:
@@ -407,6 +399,14 @@ if __name__ == "__main__":
             output_file=args.output,
             return_probabilities=True
         )
+        print(f"Processed {len(results)} papers")
+        
+        # Print summary
+        accepted = sum(1 for r in results if r['decision'] == 'accept')
+        print(f"Accepted: {accepted}/{len(results)} ({accepted/len(results)*100:.1f}%)")
+    else:
+        print("Please specify --text, --file, or --demo")
+        colab_example()
         print(f"Processed {len(results)} papers")
         
         # Print summary

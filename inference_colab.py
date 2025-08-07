@@ -409,9 +409,3 @@ if __name__ == "__main__":
         colab_example()
         print(f"Processed {len(results)} papers")
         
-        # Print summary
-        accepted = sum(1 for r in results if r['decision'] == 'accept')
-        print(f"Accepted: {accepted}/{len(results)} ({accepted/len(results)*100:.1f}%)")
-    else:
-        print("Please specify --text, --file, or --demo")
-        colab_example()
